@@ -10,5 +10,5 @@ class Marca:
 
 VENTUR = Marca(
     nombre="Ventur",
-    eslogan="Control, ventas y automatización en la nube",
+    eslogan="Control de inventario y ventas, sin depender de internet",
 )

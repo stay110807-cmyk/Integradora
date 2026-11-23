@@ -13,7 +13,7 @@ class Modulo:
     id: str                 # también es el nombre del PNG en assets/iconos/
     titulo: str
     descripcion: str
-    solo_duena: bool = False
+    solo_admin: bool = False
 
 
 class RepositorioModulos:
@@ -22,12 +22,13 @@ class RepositorioModulos:
         Modulo("caja", "Caja", "Punto de venta y cobro."),
         Modulo("movimientos", "Movimientos", "Registro de entradas y salidas de inventario."),
         Modulo("alertas", "Alertas de stock", "Productos agotados o con stock bajo.", True),
-        Modulo("empleados", "Empleados", "Altas, bajas y funciones del personal.", True),
+        Modulo("empleados", "Empleados", "Altas, bajas y cuentas del personal.", True),
         Modulo("historial", "Historial", "Consulta de ventas y movimientos anteriores.", True),
+        Modulo("cortes", "Corte a proveedores", "Lo que se le paga a cada emprendedor.", True),
         Modulo("respaldo", "Respaldo y restauración", "Copias de seguridad de tu información.", True),
         Modulo("reporte", "Reporte de existencias", "Existencias actuales de todos los productos.", True),
     ]
 
     def para_rol(self, rol: Rol) -> List[Modulo]:
-        """La dueña ve todo; el empleado solo lo que no es exclusivo de la dueña."""
-        return [m for m in self._MODULOS if rol is Rol.DUENA or not m.solo_duena]
+        """El administrador ve todo; el empleado solo lo que no es exclusivo del administrador."""
+        return [m for m in self._MODULOS if rol is Rol.ADMIN or not m.solo_admin]

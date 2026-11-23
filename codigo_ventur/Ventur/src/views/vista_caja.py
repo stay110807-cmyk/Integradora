@@ -2,9 +2,10 @@
 import flet as ft
 
 from models.productos import UMBRAL_STOCK_BAJO
+from models.venta import EFECTIVO, PORCENTAJE_TARJETA, TARJETA
 
 from . import tabla, tema
-from .componentes import Aviso, boton, campo, enfocar, texto
+from .componentes import Aviso, boton, boton_icono, campo, enfocar, texto
 from .tabla import Columna
 from .vista_base import VistaBase
 
@@ -77,12 +78,12 @@ class VistaCaja(VistaBase):
         id_producto = linea.producto.id
         return ft.Row(
             [
-                boton("−", lambda e: self._al_cambiar_cantidad(id_producto, -1), estilo="campo",
-                      ancho=36, alto=36, tam=22),
-                ft.Container(content=texto(str(linea.cantidad), 17, True), width=36,
+                boton_icono(ft.Icons.REMOVE,
+                            lambda e: self._al_cambiar_cantidad(id_producto, -1)),
+                ft.Container(content=texto(str(linea.cantidad), 17, True), width=40,
                              alignment=ft.Alignment.CENTER),
-                boton("+", lambda e: self._al_cambiar_cantidad(id_producto, +1), estilo="campo",
-                      ancho=36, alto=36, tam=22),
+                boton_icono(ft.Icons.ADD,
+                            lambda e: self._al_cambiar_cantidad(id_producto, +1)),
             ],
             spacing=4,
             tight=True,
@@ -93,7 +94,7 @@ class VistaCaja(VistaBase):
         p = linea.producto
         id_producto = p.id
         return tabla.fila(_COLUMNAS, [
-            texto(p.descripcion, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
+            texto(p.nombre, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
             self._stepper(linea),
             texto(tema.dinero(p.precio)),
             texto(tema.dinero(linea.subtotal), negrita=True),
@@ -123,7 +124,7 @@ class VistaCaja(VistaBase):
         for linea in venta.lineas:
             if linea.restantes > UMBRAL_STOCK_BAJO:
                 continue
-            nombre = linea.producto.descripcion
+            nombre = linea.producto.nombre
             if linea.restantes <= 0:
                 lineas.append(f"Agotado: con esta venta se terminan las piezas de {nombre}.")
             elif linea.restantes == 1:
@@ -132,3 +133,54 @@ class VistaCaja(VistaBase):
                 lineas.append(f"Stock bajo: después de esta venta quedan "
                               f"{linea.restantes} piezas de {nombre}.")
         return "\n".join(lineas)
+
+
+class DialogoCobro:
+    """Pregunta la forma de pago antes de cobrar. al_elegir(forma_pago) hace el cobro."""
+
+    def __init__(self, ventana, total, al_elegir):
+        self._ventana = ventana
+        self._al_elegir = al_elegir
+
+        def opcion(titulo, detalle, forma):
+            return ft.Container(
+                content=ft.Column([texto(titulo, 20, True), texto(detalle, 14, color=tema.TINTA_SUAVE)],
+                                  spacing=4, tight=True),
+                padding=ft.Padding.symmetric(horizontal=20, vertical=16),
+                border=ft.Border.all(2, tema.TINTA),
+                border_radius=ft.BorderRadius.all(8),
+                bgcolor=tema.TARJETA,
+                ink=True,
+                expand=True,
+                on_click=lambda e: self._elegir(forma),
+            )
+
+        porcentaje = f"{PORCENTAJE_TARJETA:g}"
+        contenido = ft.Column(
+            [
+                texto(f"Total a cobrar: {tema.dinero(total)}", 22, True),
+                texto("¿Cómo paga el cliente?", 16, color=tema.TINTA_SUAVE),
+                ft.Row([
+                    opcion("Efectivo", "Al proveedor se le paga completo.", EFECTIVO),
+                    opcion("Tarjeta", f"Se descuenta {porcentaje}% al proveedor (comisión del banco).",
+                           TARJETA),
+                ], spacing=16),
+            ],
+            spacing=14,
+            tight=True,
+            width=520,
+        )
+        self._dialogo = ft.AlertDialog(
+            modal=True,
+            title=texto("Procesar cobro", 26, True),
+            content=contenido,
+            actions=[boton("Cancelar", lambda e: ventana.cerrar_dialogo(), estilo="secundario",
+                           ancho=130, alto=48)],
+            actions_alignment=ft.MainAxisAlignment.END,
+            bgcolor=tema.TARJETA,
+        )
+        ventana.mostrar_dialogo(self._dialogo)
+
+    def _elegir(self, forma_pago):
+        self._ventana.cerrar_dialogo()
+        self._al_elegir(forma_pago)

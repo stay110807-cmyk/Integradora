@@ -2,7 +2,7 @@
 import flet as ft
 
 from . import tema
-from .componentes import Aviso, boton, campo, espacio, texto
+from .componentes import Aviso, boton, campo, espacio, papel_picado, texto
 
 
 class VistaLogin:
@@ -17,11 +17,13 @@ class VistaLogin:
             padding=ft.Padding.all(40),
             bgcolor=tema.TARJETA,
             border=ft.Border.all(1, tema.BORDE),
-            border_radius=ft.BorderRadius.all(12),
+            border_radius=ft.BorderRadius.all(10),
             content=ft.Column(
                 [
-                    ft.Row([ft.Image(src="logo_oscuro_login.png", width=117, height=88)],
-                           alignment=ft.MainAxisAlignment.CENTER),
+                    ft.Row([ft.Image(src="catrina.svg", width=96, height=105),
+                            ft.Image(src="logo_oscuro_login.png", width=117, height=88)],
+                           spacing=20, alignment=ft.MainAxisAlignment.CENTER,
+                           vertical_alignment=ft.CrossAxisAlignment.CENTER),
                     ft.Row([texto(eslogan, 15, color=tema.TINTA_SUAVE)],
                            alignment=ft.MainAxisAlignment.CENTER),
                     espacio(18),
@@ -44,16 +46,26 @@ class VistaLogin:
                 horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
             ),
         )
-        # Con scroll, la tarjeta sigue siendo usable cuando el teclado ocupa media pantalla.
+        # Franja rosa mexicano arriba de la tarjeta (el fondo rosa asoma 6 px).
+        tarjeta_con_franja = ft.Container(content=tarjeta, bgcolor=tema.ROSA_MEXICANO,
+                                          padding=ft.Padding.only(top=6),
+                                          border_radius=ft.BorderRadius.all(12))
         self.control = ft.Container(
             bgcolor=tema.FONDO,
             expand=True,
+            padding=ft.Padding.symmetric(horizontal=40, vertical=0),
             content=ft.Column(
-                [tarjeta],
-                scroll=ft.ScrollMode.AUTO,
-                alignment=ft.MainAxisAlignment.CENTER,
-                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                [
+                    papel_picado(alto=40, banderas=16),
+                    # Con scroll, la tarjeta sigue siendo usable cuando el teclado ocupa
+                    # media pantalla.
+                    ft.Column([tarjeta_con_franja], scroll=ft.ScrollMode.AUTO, expand=True,
+                              alignment=ft.MainAxisAlignment.CENTER,
+                              horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+                ],
+                spacing=0,
                 expand=True,
+                horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
             ),
         )
 

@@ -115,10 +115,19 @@ def empleados():
     p.guardar("empleados")
 
 
+def cortes():
+    p = Pincel()
+    p.rect(22, 50, 170, 142, 16)              # billete
+    p.circulo(96, 96, 22)
+    p.circulo(50, 74, 7, relleno=True)
+    p.circulo(142, 118, 7, relleno=True)
+    p.guardar("cortes")
+
+
 if __name__ == "__main__":
     for archivo in SALIDA.glob("icono_*.png"):   # borra iconos viejos (no toca los logos)
         archivo.unlink()
     for fn in (productos, caja, movimientos, alertas, empleados,
-               historial, respaldo, reporte):
+               historial, cortes, respaldo, reporte):
         fn()
     print(f"Iconos generados en {SALIDA}")

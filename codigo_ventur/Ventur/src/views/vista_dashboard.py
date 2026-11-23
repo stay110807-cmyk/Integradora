@@ -2,14 +2,13 @@
 import flet as ft
 
 from . import tema
-from .componentes import boton, pildora, texto
+from .componentes import boton, papel_picado, pildora, texto
 
 
 def _pildora_hero(contenido, con_punto=False):
     elementos = []
     if con_punto:
-        elementos.append(ft.Container(width=10, height=10, bgcolor=tema.VERDE_PUNTO,
-                                      border_radius=ft.BorderRadius.all(5)))
+        elementos.append(ft.Icon(ft.Icons.LOCAL_FLORIST, color=tema.CEMPASUCHIL, size=18))
     elementos.append(texto(contenido, 14, True, tema.BLANCO))
     return ft.Container(
         content=ft.Row(elementos, spacing=10, tight=True,
@@ -20,18 +19,18 @@ def _pildora_hero(contenido, con_punto=False):
     )
 
 
-def _encabezado(usuario, al_cerrar_sesion):
+def _encabezado(usuario, modulos, al_cerrar_sesion):
     izquierda = ft.Column(
         [
             _pildora_hero("Panel de control", con_punto=True),
             texto(f"Hola, {usuario.nombre}", 52, True, tema.BLANCO),
-            texto(usuario.descripcion, 18, color=tema.HERO_TEXTO),
+            texto(usuario.descripcion(m.titulo for m in modulos), 18, color=tema.HERO_TEXTO),
             _pildora_hero(f"Rol: {usuario.rol.value}"),
         ],
         spacing=4,
         tight=True,
     )
-    derecha = ft.Column(
+    logo = ft.Column(
         [
             ft.Image(src="logo_claro_header.png", width=173, height=130),
             boton("Cerrar sesión", lambda e: al_cerrar_sesion(), estilo="claro",
@@ -41,19 +40,25 @@ def _encabezado(usuario, al_cerrar_sesion):
         tight=True,
         horizontal_alignment=ft.CrossAxisAlignment.END,
     )
-    return ft.Container(
+    derecha = ft.Row([ft.Image(src="catrina.svg", width=150, height=164), logo], spacing=28,
+                     tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER)
+    banner = ft.Container(
         content=ft.Row([izquierda, derecha], alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                        vertical_alignment=ft.CrossAxisAlignment.START),
         bgcolor=tema.TINTA,
         border_radius=ft.BorderRadius.all(12),
         padding=ft.Padding.only(left=32, right=32, top=24, bottom=20),
     )
+    # Franja rosa mexicano bajo el encabezado (el fondo rosa asoma 6 px abajo).
+    return ft.Container(content=banner, bgcolor=tema.ROSA_MEXICANO,
+                        border_radius=ft.BorderRadius.all(12),
+                        padding=ft.Padding.only(bottom=6))
 
 
-def _tarjeta(modulo, al_abrir, insignia):
+def _tarjeta(modulo, al_abrir, insignia, color):
     icono = ft.Container(
         content=ft.Image(src=f"icono_{modulo.id}.png", width=28, height=28),
-        width=54, height=54, bgcolor=tema.TINTA,
+        width=54, height=54, bgcolor=color,
         border_radius=ft.BorderRadius.all(8), alignment=ft.Alignment.CENTER,
     )
     contenido = [icono, ft.Text(modulo.titulo, size=20, weight=ft.FontWeight.BOLD,
@@ -78,16 +83,17 @@ class VistaDashboard:
     def __init__(self, usuario, modulos, insignias, al_abrir_modulo, al_cerrar_sesion):
         """insignias: {id_modulo: texto}, p. ej. {"alertas": "2 alertas"}"""
         tarjetas = ft.ResponsiveRow(
-            [_tarjeta(m, al_abrir_modulo, insignias.get(m.id)) for m in modulos],
+            [_tarjeta(m, al_abrir_modulo, insignias.get(m.id), tema.acento(i))
+             for i, m in enumerate(modulos)],
             spacing=36,
             run_spacing=20,
         )
         self.control = ft.Container(
             bgcolor=tema.FONDO,
             expand=True,
-            padding=ft.Padding.only(left=40, right=40, top=32, bottom=24),
+            padding=ft.Padding.only(left=40, right=40, top=0, bottom=24),
             content=ft.Column(
-                [_encabezado(usuario, al_cerrar_sesion), tarjetas],
+                [papel_picado(), _encabezado(usuario, modulos, al_cerrar_sesion), tarjetas],
                 spacing=24,
                 scroll=ft.ScrollMode.AUTO,
                 expand=True,

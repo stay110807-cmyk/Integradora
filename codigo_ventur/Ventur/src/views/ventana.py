@@ -33,6 +33,19 @@ class Ventana:
         """vista: cualquier objeto con un atributo .control (el control raíz de la pantalla)."""
         self._raiz.content = vista.control
         self.vista_actual = vista
+        self.actualizar()
+
+    def actualizar(self):
+        """Manda a la pantalla los cambios pendientes.
+
+        Flet redibuja solo al terminar un clic, pero únicamente si el botón que se tocó
+        sigue en pantalla. Cuando el botón estaba en un diálogo que ya se cerró (Guardar,
+        Cobrar, Confirmar...), hay que pedirlo a mano; si no, la tabla de atrás no cambia
+        hasta salir y volver a entrar al módulo."""
+        try:
+            self.page.update()
+        except Exception:  # noqa: BLE001 - antes de que la página esté lista
+            pass
 
     # ---- Diálogos ----
     def mostrar_dialogo(self, dialogo):
@@ -40,12 +53,34 @@ class Ventana:
 
     def cerrar_dialogo(self):
         self.page.pop_dialog()
+        self.actualizar()
 
     def avisar(self, titulo, mensaje):
         dialogo = ft.AlertDialog(
             title=texto(titulo, 22, True),
             content=texto(mensaje, 16),
             actions=[boton("Aceptar", lambda e: self.cerrar_dialogo(), ancho=120, alto=44)],
+            actions_alignment=ft.MainAxisAlignment.END,
+            bgcolor=tema.TARJETA,
+        )
+        self.mostrar_dialogo(dialogo)
+
+    def confirmar(self, titulo, mensaje, texto_boton, al_confirmar, peligro=False):
+        """Pregunta antes de hacer algo delicado. al_confirmar() se llama si acepta."""
+        def aceptar(e):
+            self.cerrar_dialogo()
+            al_confirmar()
+
+        dialogo = ft.AlertDialog(
+            modal=True,
+            title=texto(titulo, 22, True),
+            content=ft.Container(content=texto(mensaje, 16), width=480),
+            actions=[
+                boton("Cancelar", lambda e: self.cerrar_dialogo(), estilo="secundario",
+                      ancho=130, alto=44),
+                boton(texto_boton, aceptar, estilo="peligro" if peligro else "primario",
+                      alto=44),
+            ],
             actions_alignment=ft.MainAxisAlignment.END,
             bgcolor=tema.TARJETA,
         )

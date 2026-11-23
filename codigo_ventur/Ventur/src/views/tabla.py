@@ -38,6 +38,7 @@ def encabezado(columnas):
         content=ft.Row(celdas, spacing=0, vertical_alignment=ft.CrossAxisAlignment.CENTER),
         height=44,
         bgcolor=tema.TINTA,
+        border=ft.Border.only(bottom=ft.BorderSide(3, tema.CEMPASUCHIL)),
     )
 
 
@@ -55,3 +56,13 @@ def fila(columnas, celdas, indice, alto=56, acento=None):
 def cuerpo_con_scroll():
     """Columna que se desplaza cuando hay más filas de las que caben."""
     return ft.Column(spacing=0, scroll=ft.ScrollMode.AUTO, expand=True)
+
+
+def seccion(columnas, filas):
+    """Encabezado + filas con scroll, con el margen que usan todas las vistas."""
+    return ft.Container(
+        content=ft.Column([encabezado(columnas), filas], spacing=0, expand=True,
+                          horizontal_alignment=ft.CrossAxisAlignment.STRETCH),
+        padding=ft.Padding.symmetric(horizontal=24, vertical=0),
+        expand=True,
+    )

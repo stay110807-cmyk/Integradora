@@ -6,10 +6,21 @@ Control de inventario y ventas para tableta Android. Funciona sin internet.
 
 | Usuario | Contraseña | Rol   |
 |---------|------------|-------|
-| admin   | admin123   | Dueña |
+| admin   | admin123   | Administrador |
 
-Cambia la contraseña en `src/models/autenticacion.py`. Para agregar un empleado hay un
-ejemplo comentado en `RepositorioUsuarios.__init__`.
+La cuenta se crea sola la primera vez que abre la app (si no hay ningún administrador en la base).
+Cambia la contraseña en `src/models/autenticacion.py` antes de entregar.
+
+## Base de datos (SQLite)
+
+- Archivo: `datos/ventur.db` en la computadora; en la tableta, en la carpeta privada de la app.
+- Las tablas se crean solas al abrir la app (`src/models/base_datos.py`).
+- Para empezar de cero, cierra la app y borra `datos/ventur.db`.
+- Los datos de prueba (2 proveedores, 3 marcas, 5 productos) se cargan solo si la base está
+  vacía. Para desactivarlos: `CARGAR_DATOS_DE_PRUEBA = False` en `src/models/productos.py`.
+- Los respaldos se guardan en `datos/respaldos/` (en la tableta, dentro de la carpeta
+  privada de la app).
+- No subas `datos/` a GitHub (agrégala al `.gitignore`).
 
 ## Correr en la computadora
 
@@ -35,15 +46,17 @@ El APK queda en `build/apk/`.
     pyproject.toml                  nombre, versión y configuración del APK
     src/
       main.py                       punto de entrada
-      models/                       datos y reglas (igual que en la versión tkinter)
-      controllers/app_controller.py sesión, navegación, Productos y Caja
+      models/                       datos y reglas; base_datos.py crea y abre SQLite
+      controllers/app_controller.py sesión, navegación, Productos y Caja (guarda ventas)
       views/
-        tema.py                     paleta de los mockups
+        tema.py                     paleta "Bazar Catrina" (papel picado y catrina)
         componentes.py              texto, botón, píldora, aviso, campo, selector
         tabla.py                    encabezado y filas de las tablas
         ventana.py                  muestra una vista a la vez; diálogos
         vista_login.py  vista_dashboard.py  vista_base.py
-        vista_productos.py  vista_caja.py  formulario_producto.py  vista_modulo.py
+        vista_productos.py  vista_caja.py  formulario_producto.py  vista_alertas.py
+        vista_movimientos.py  vista_empleados.py  vista_historial.py
+        vista_cortes.py  vista_respaldo.py  vista_reporte.py  dialogo.py (formulario genérico)
       assets/                       logos, iconos e icon.png (icono de la app)
     tools/generar_iconos.py         regenera los iconos (necesita Pillow)
 

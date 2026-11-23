@@ -2,7 +2,7 @@
 import flet as ft
 
 from . import tema
-from .componentes import boton, texto
+from .componentes import boton, papel_picado, texto
 
 
 class VistaBase:
@@ -11,7 +11,7 @@ class VistaBase:
     def __init__(self, modulo, al_volver):
         barra = ft.Row(
             [
-                boton("Volver al panel", lambda e: al_volver(), ancho=150, alto=52),
+                boton("Volver al panel", lambda e: al_volver(), estilo="oscuro", ancho=200, alto=52),
                 ft.Column(
                     [texto(modulo.titulo, 32, True), texto(modulo.descripcion, 17, color=tema.TINTA_SUAVE)],
                     spacing=0,
@@ -29,8 +29,10 @@ class VistaBase:
             expand=True,
         )
         self.control = ft.Container(
-            content=ft.Column([barra, tarjeta], spacing=36, expand=True),
-            padding=ft.Padding.only(left=40, right=40, top=32, bottom=40),
+            content=ft.Column(
+                [papel_picado(alto=14, banderas=24, separacion=6), barra, tarjeta],
+                spacing=24, expand=True),
+            padding=ft.Padding.only(left=40, right=40, top=0, bottom=40),
             bgcolor=tema.FONDO,
             expand=True,
         )

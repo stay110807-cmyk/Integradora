@@ -2,45 +2,52 @@
 import flet as ft
 
 from . import tema
-from .componentes import Aviso, boton, campo, texto
+from .componentes import Aviso, boton, campo, con_etiqueta, selector, texto
 
 
 class FormularioProducto:
-    """Diálogo modal. al_guardar(datos) devuelve un mensaje de error, o None si todo salió bien."""
+    """Diálogo modal. al_guardar(datos) devuelve un mensaje de error, o None si todo salió bien.
 
-    def __init__(self, ventana, titulo, datos, codigo_editable, al_guardar):
+    datos: diccionario con los valores iniciales (vacío para un producto nuevo).
+    marcas: lista de OpcionMarca para el selector de marca.
+    """
+
+    def __init__(self, ventana, titulo, datos, marcas, al_guardar):
         self._ventana = ventana
         self._al_guardar = al_guardar
         self._aviso = Aviso()
 
+        opciones_marca = [(str(m.id), m.etiqueta) for m in marcas]
         self._campos = {
-            "id": campo("Ej. 006", datos.get("id", ""), solo_lectura=not codigo_editable,
-                        expand=True),
-            "categoria": campo("Ej. Ropa", datos.get("categoria", ""), expand=True),
-            "descripcion": campo("Ej. Camisa Deportiva M", datos.get("descripcion", ""),
-                                 autofocus=True),
+            "nombre": campo("Ej. Camisa Deportiva M", datos.get("nombre", ""), autofocus=True),
+            "codigo": campo("Escanéalo o déjalo vacío", datos.get("codigo", ""), expand=True),
+            "id_marca": selector(opciones_marca, datos.get("id_marca") or None,
+                                 sugerencia="Elige la marca", expand=True),
+            "descripcion": campo("Ej. Algodón, talla M", datos.get("descripcion", "")),
             "precio": campo("0.00", datos.get("precio", ""), expand=True,
                             teclado=ft.KeyboardType.NUMBER),
             "existencia": campo("0", datos.get("existencia", ""), expand=True,
                                 teclado=ft.KeyboardType.NUMBER),
         }
-
-        def con_etiqueta(etiqueta, control, **opciones):
-            return ft.Column([texto(etiqueta, 15, True), control], spacing=6, **opciones)
+        if not marcas:
+            self._aviso.mostrar("Todavía no hay marcas registradas. Da de alta un proveedor "
+                                "y su marca antes de crear productos.", "aviso")
 
         c = self._campos
         contenido = ft.Column(
             [
                 self._aviso.control,
-                ft.Row([con_etiqueta("Código", c["id"], expand=True),
-                        con_etiqueta("Categoría", c["categoria"], expand=True)], spacing=16),
+                con_etiqueta("Nombre", c["nombre"]),
+                ft.Row([con_etiqueta("Código de barras", c["codigo"], expand=True),
+                        con_etiqueta("Marca · proveedor", c["id_marca"], expand=True)],
+                       spacing=16, vertical_alignment=ft.CrossAxisAlignment.START),
                 con_etiqueta("Descripción", c["descripcion"]),
                 ft.Row([con_etiqueta("Precio de venta", c["precio"], expand=True),
                         con_etiqueta("Existencia", c["existencia"], expand=True)], spacing=16),
             ],
             spacing=16,
             tight=True,
-            width=480,
+            width=560,
             scroll=ft.ScrollMode.AUTO,
             horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
         )
