@@ -1,19 +1,10 @@
-"""
-Genera los iconos de los módulos como PNG blancos con fondo transparente.
-
-Solo hace falta ejecutarlo si quieres cambiar los iconos (requiere Pillow).
-La aplicación en sí NO necesita Pillow: lee los PNG ya generados.
-
-    pip install pillow
-    python tools/generar_iconos.py
-"""
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
 SALIDA = Path(__file__).resolve().parent.parent / "src" / "assets"
-LIENZO = 192          # se dibuja grande y se reduce (suaviza los bordes)
-TAM_FINAL = 84        # 3x: en pantalla se muestran a 28 px y así se ven nítidos
+LIENZO = 192
+TAM_FINAL = 84
 TRAZO = 13
 BLANCO = (255, 255, 255, 255)
 
@@ -117,17 +108,24 @@ def empleados():
 
 def cortes():
     p = Pincel()
-    p.rect(22, 50, 170, 142, 16)              # billete
+    p.rect(22, 50, 170, 142, 16)
     p.circulo(96, 96, 22)
     p.circulo(50, 74, 7, relleno=True)
     p.circulo(142, 118, 7, relleno=True)
     p.guardar("cortes")
 
 
+def proveedores():
+    p = Pincel()
+    p.linea((40, 40), (104, 40), (164, 100), (100, 164), (40, 104), cerrada=True)
+    p.circulo(72, 72, 10, relleno=True)
+    p.guardar("proveedores")
+
+
 if __name__ == "__main__":
-    for archivo in SALIDA.glob("icono_*.png"):   # borra iconos viejos (no toca los logos)
+    for archivo in SALIDA.glob("icono_*.png"):
         archivo.unlink()
     for fn in (productos, caja, movimientos, alertas, empleados,
-               historial, cortes, respaldo, reporte):
+               historial, cortes, proveedores, respaldo, reporte):
         fn()
     print(f"Iconos generados en {SALIDA}")

@@ -1,12 +1,12 @@
-"""Tabla hecha con filas y columnas: encabezado oscuro, filas alternadas y widgets en las celdas."""
 from dataclasses import dataclass
 
 import flet as ft
 
 from . import tema
-from .componentes import texto
+from .componentes import boton, texto
 
-ANCHO_ACENTO = 5   # barra de color al inicio de cada fila (stock bajo / agotado)
+ANCHO_ACENTO = 5
+PAGINA = 40
 
 _ALINEACION = {
     "izq": ft.Alignment.CENTER_LEFT,
@@ -18,8 +18,16 @@ _ALINEACION = {
 @dataclass(frozen=True)
 class Columna:
     titulo: str
-    flex: int = 1          # proporción del ancho que ocupa la columna
-    ancla: str = "izq"     # "izq", "centro" o "der"
+    flex: int = 1
+    ancla: str = "izq"
+    en_vertical: bool = True
+
+
+def _visibles(columnas, celdas=None):
+    pares = list(zip(columnas, celdas if celdas is not None else columnas))
+    if tema.compacto():
+        pares = [(c, x) for c, x in pares if c.en_vertical]
+    return pares
 
 
 def _celda(contenido, columna):
@@ -27,13 +35,14 @@ def _celda(contenido, columna):
         content=contenido,
         expand=columna.flex,
         alignment=_ALINEACION[columna.ancla],
-        padding=ft.Padding.symmetric(horizontal=12, vertical=0),
+        padding=ft.Padding.symmetric(horizontal=6 if tema.compacto() else 12, vertical=0),
     )
 
 
 def encabezado(columnas):
     celdas = [ft.Container(width=ANCHO_ACENTO)]
-    celdas += [_celda(texto(c.titulo, 15, True, tema.BLANCO), c) for c in columnas]
+    celdas += [_celda(texto(c.titulo, 14 if tema.compacto() else 15, True, tema.BLANCO), c)
+               for c, _ in _visibles(columnas)]
     return ft.Container(
         content=ft.Row(celdas, spacing=0, vertical_alignment=ft.CrossAxisAlignment.CENTER),
         height=44,
@@ -43,9 +52,8 @@ def encabezado(columnas):
 
 
 def fila(columnas, celdas, indice, alto=56, acento=None):
-    """celdas: un control por columna. indice: para alternar el color de fondo."""
     contenido = [ft.Container(width=ANCHO_ACENTO, bgcolor=acento)]
-    contenido += [_celda(c, col) for c, col in zip(celdas, columnas)]
+    contenido += [_celda(c, col) for col, c in _visibles(columnas, celdas)]
     return ft.Container(
         content=ft.Row(contenido, spacing=0, vertical_alignment=ft.CrossAxisAlignment.CENTER),
         height=alto,
@@ -53,13 +61,24 @@ def fila(columnas, celdas, indice, alto=56, acento=None):
     )
 
 
+def paginar(elementos, fabrica, limite, al_ver_mas):
+    controles = [fabrica(i, e) for i, e in enumerate(elementos[:limite])]
+    faltan = len(elementos) - limite
+    if faltan > 0:
+        controles.append(ft.Container(
+            content=boton(f"Ver {min(PAGINA, faltan)} más (faltan {faltan})",
+                          lambda e: al_ver_mas(), estilo="secundario", ancho=260, alto=44),
+            alignment=ft.Alignment.CENTER,
+            padding=ft.Padding.symmetric(vertical=14),
+        ))
+    return controles
+
+
 def cuerpo_con_scroll():
-    """Columna que se desplaza cuando hay más filas de las que caben."""
     return ft.Column(spacing=0, scroll=ft.ScrollMode.AUTO, expand=True)
 
 
 def seccion(columnas, filas):
-    """Encabezado + filas con scroll, con el margen que usan todas las vistas."""
     return ft.Container(
         content=ft.Column([encabezado(columnas), filas], spacing=0, expand=True,
                           horizontal_alignment=ft.CrossAxisAlignment.STRETCH),

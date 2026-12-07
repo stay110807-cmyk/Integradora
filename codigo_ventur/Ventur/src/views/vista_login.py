@@ -1,4 +1,3 @@
-"""Vista: inicio de sesión (Ventur_Mockup_Login.svg)."""
 import flet as ft
 
 from . import tema
@@ -46,7 +45,6 @@ class VistaLogin:
                 horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
             ),
         )
-        # Franja rosa mexicano arriba de la tarjeta (el fondo rosa asoma 6 px).
         tarjeta_con_franja = ft.Container(content=tarjeta, bgcolor=tema.ROSA_MEXICANO,
                                           padding=ft.Padding.only(top=6),
                                           border_radius=ft.BorderRadius.all(12))
@@ -57,8 +55,6 @@ class VistaLogin:
             content=ft.Column(
                 [
                     papel_picado(alto=40, banderas=16),
-                    # Con scroll, la tarjeta sigue siendo usable cuando el teclado ocupa
-                    # media pantalla.
                     ft.Column([tarjeta_con_franja], scroll=ft.ScrollMode.AUTO, expand=True,
                               alignment=ft.MainAxisAlignment.CENTER,
                               horizontal_alignment=ft.CrossAxisAlignment.CENTER),
@@ -73,6 +69,5 @@ class VistaLogin:
         self._al_entrar(self._usuario.value or "", self._contrasena.value or "")
 
     def mostrar_error(self, mensaje):
-        """El controlador lo llama cuando las credenciales no son válidas."""
         self._aviso.mostrar(mensaje, "error")
         self._contrasena.value = ""

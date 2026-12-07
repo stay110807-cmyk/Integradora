@@ -1,4 +1,3 @@
-"""Vista: pantalla provisional para los módulos que todavía no se construyen."""
 import flet as ft
 
 from . import tema
@@ -7,6 +6,8 @@ from .vista_base import VistaBase
 
 
 class VistaModulo(VistaBase):
+    """Clase hija de VistaBase (HERENCIA)."""
+
     def __init__(self, modulo, al_volver):
         super().__init__(modulo, al_volver)
         icono = ft.Container(

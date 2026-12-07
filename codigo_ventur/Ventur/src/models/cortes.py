@@ -1,11 +1,3 @@
-"""Modelo: corte a proveedores (tabla pagos_proveedores).
-
-Cada producto vendido deja en detalle_venta lo que le toca al emprendedor
-(monto_proveedor, ya con el 4% descontado si se pagó con tarjeta). Mientras no se
-le pague, id_pago queda vacío. Al registrar un corte se crea un renglón en
-pagos_proveedores y todas esas ventas quedan ligadas a él (id_pago), para que no se
-paguen dos veces.
-"""
 from dataclasses import dataclass
 from typing import List
 
@@ -23,14 +15,13 @@ _PENDIENTES = """
 
 @dataclass
 class Pendiente:
-    """Lo que se le debe a un proveedor desde su último corte."""
     id_proveedor: int
     proveedor: str
     piezas: int
-    vendido: float          # lo que pagaron los clientes
-    a_pagar: float          # lo que le toca al proveedor
-    desde: str              # primera venta pendiente
-    hasta: str              # última venta pendiente
+    vendido: float
+    a_pagar: float
+    desde: str
+    hasta: str
 
     @property
     def comision_tarjeta(self) -> float:
@@ -57,7 +48,7 @@ class Corte:
     periodo_fin: str
     monto: float
     piezas: int
-    registro: str           # quién lo registró
+    registro: str
 
 
 class RepositorioCortes:
@@ -88,14 +79,12 @@ class RepositorioCortes:
                 for f in filas]
 
     def registrar(self, id_proveedor: int, id_empleado: int) -> Corte:
-        """Registra el pago de todo lo pendiente del proveedor. Lanza ValueError si no
-        tiene nada pendiente."""
         with transaccion() as bd:
             filas = bd.execute(f"""
                 SELECT d.id_detalle, d.cantidad, d.monto_proveedor, v.fecha_hora
                 {_PENDIENTES} AND pr.id_proveedor = ?""", (id_proveedor,)).fetchall()
             if not filas:
-                raise ValueError("Este proveedor no tiene ventas pendientes de pago.")
+                raise ValueError("Este emprendedor no tiene nada pendiente por pagar.")
             monto = round(sum(f["monto_proveedor"] for f in filas), 2)
             fechas = sorted(f["fecha_hora"] for f in filas)
             id_pago = bd.execute(
@@ -103,14 +92,15 @@ class RepositorioCortes:
                                                   periodo_inicio, periodo_fin, monto_total)
                    VALUES (?, ?, ?, ?, ?, ?)""",
                 (id_proveedor, id_empleado, ahora(), fechas[0], fechas[-1], monto)).lastrowid
-            # Solo las ventas que se sumaron arriba (aunque entre otra venta mientras tanto).
             bd.executemany("UPDATE detalle_venta SET id_pago = ? WHERE id_detalle = ?",
                            [(id_pago, f["id_detalle"]) for f in filas])
         return self.historial(id_pago=id_pago)[0]
 
-    def historial(self, limite: int = 200, id_pago: int = 0) -> List[Corte]:
-        """Cortes ya registrados, los más recientes primero."""
+    def historial(self, limite: int = 200, id_pago: int = 0,
+                  id_proveedor: int = 0) -> List[Corte]:
         donde, valores = ("WHERE pp.id_pago = ?", [id_pago]) if id_pago else ("", [])
+        if id_proveedor:
+            donde, valores = "WHERE pp.id_proveedor = ?", [id_proveedor]
         with transaccion() as bd:
             filas = bd.execute(f"""
                 SELECT pp.id_pago, pr.nombre_prove, pp.fecha_pago, pp.periodo_inicio,

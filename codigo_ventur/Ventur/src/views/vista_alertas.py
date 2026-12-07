@@ -1,4 +1,3 @@
-"""Vista: módulo Alertas de stock (productos agotados o con pocas piezas)."""
 import flet as ft
 
 from models.productos import AGOTADO, UMBRAL_STOCK_BAJO
@@ -9,9 +8,9 @@ from .tabla import Columna
 from .vista_base import VistaBase
 
 _COLUMNAS = [
-    Columna("Código", 2),
+    Columna("Código", 2, en_vertical=False),
     Columna("Producto", 4),
-    Columna("Marca · proveedor", 3),
+    Columna("Marca · proveedor", 3, en_vertical=False),
     Columna("Existencia", 2, "centro"),
     Columna("Estado", 2),
     Columna("Acciones", 2, "centro"),
@@ -19,8 +18,7 @@ _COLUMNAS = [
 
 
 class VistaAlertas(VistaBase):
-    """al_listar() devuelve los productos en alerta; al_editar(producto) abre el formulario
-    (sirve para registrar que llegó mercancía)."""
+    """Clase hija de VistaBase (HERENCIA)."""
 
     def __init__(self, modulo, al_volver, al_listar, al_editar):
         super().__init__(modulo, al_volver)
@@ -39,14 +37,14 @@ class VistaAlertas(VistaBase):
             expand=True,
             alignment=ft.Alignment.CENTER,
             content=ft.Column(
-                [texto("Todo en orden", 22, True),
-                 texto(f"Ningún producto tiene {UMBRAL_STOCK_BAJO} piezas o menos.", 16,
+                [texto("¡Todo bien!", 22, True),
+                 texto("No hay nada por acabarse.", 16,
                        color=tema.TINTA_SUAVE)],
                 spacing=6, tight=True, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
         )
-        explicacion = texto(f"Se muestran los productos agotados o con {UMBRAL_STOCK_BAJO} "
-                            "piezas o menos. Usa «Editar» para actualizar la existencia "
-                            "cuando llegue mercancía.", 16)
+        explicacion = texto(f"Estos productos ya se acabaron o les quedan {UMBRAL_STOCK_BAJO} piezas o "
+                            "menos. Cuando llegue mercancía, toca «Editar» para actualizar "
+                            "cuántas hay.", 16)
         self.cuerpo.controls = [
             ft.Container(content=explicacion,
                          padding=ft.Padding.only(left=24, right=24, top=24, bottom=20)),
@@ -58,6 +56,7 @@ class VistaAlertas(VistaBase):
         self.refrescar()
 
     def refrescar(self):
+        """POLIMORFISMO: sobrescribe VistaBase.refrescar()."""
         productos = self._al_listar()
         self._filas.controls = [self._fila(i, p) for i, p in enumerate(productos)]
         hay = bool(productos)
@@ -67,7 +66,7 @@ class VistaAlertas(VistaBase):
         agotados = sum(1 for p in productos if p.estado == AGOTADO)
         bajos = len(productos) - agotados
         self._resumen.value = (f"{agotados} agotado{'' if agotados == 1 else 's'} · "
-                               f"{bajos} con stock bajo") if hay else ""
+                               f"{bajos} por acabarse") if hay else ""
 
     def _fila(self, indice, p):
         if p.estado == AGOTADO:

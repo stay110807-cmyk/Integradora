@@ -1,4 +1,3 @@
-"""Vista: panel de control (Ventur_Mockup_Panel_Duena.svg / Panel_Empleado.svg)."""
 import flet as ft
 
 from . import tema
@@ -19,12 +18,12 @@ def _pildora_hero(contenido, con_punto=False):
     )
 
 
-def _encabezado(usuario, modulos, al_cerrar_sesion):
+def encabezado(usuario, subtitulo, al_cerrar_sesion, etiqueta="Panel de control"):
     izquierda = ft.Column(
         [
-            _pildora_hero("Panel de control", con_punto=True),
-            texto(f"Hola, {usuario.nombre}", 52, True, tema.BLANCO),
-            texto(usuario.descripcion(m.titulo for m in modulos), 18, color=tema.HERO_TEXTO),
+            _pildora_hero(etiqueta, con_punto=True),
+            texto(f"Hola, {usuario.nombre}", 38 if tema.compacto() else 52, True, tema.BLANCO),
+            texto(subtitulo, 18, color=tema.HERO_TEXTO),
             _pildora_hero(f"Rol: {usuario.rol.value}"),
         ],
         spacing=4,
@@ -40,7 +39,8 @@ def _encabezado(usuario, modulos, al_cerrar_sesion):
         tight=True,
         horizontal_alignment=ft.CrossAxisAlignment.END,
     )
-    derecha = ft.Row([ft.Image(src="catrina.svg", width=150, height=164), logo], spacing=28,
+    catrina = [] if tema.compacto() else [ft.Image(src="catrina.svg", width=150, height=164)]
+    derecha = ft.Row(catrina + [logo], spacing=28,
                      tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER)
     banner = ft.Container(
         content=ft.Row([izquierda, derecha], alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
@@ -49,7 +49,6 @@ def _encabezado(usuario, modulos, al_cerrar_sesion):
         border_radius=ft.BorderRadius.all(12),
         padding=ft.Padding.only(left=32, right=32, top=24, bottom=20),
     )
-    # Franja rosa mexicano bajo el encabezado (el fondo rosa asoma 6 px abajo).
     return ft.Container(content=banner, bgcolor=tema.ROSA_MEXICANO,
                         border_radius=ft.BorderRadius.all(12),
                         padding=ft.Padding.only(bottom=6))
@@ -74,14 +73,12 @@ def _tarjeta(modulo, al_abrir, insignia, color):
         border_radius=ft.BorderRadius.all(8),
         ink=True,
         on_click=lambda e: al_abrir(modulo),
-        # 1 columna en teléfonos, 2 en tabletas chicas, 3 en tabletas grandes
         col={"xs": 12, "md": 6, "lg": 4},
     )
 
 
 class VistaDashboard:
     def __init__(self, usuario, modulos, insignias, al_abrir_modulo, al_cerrar_sesion):
-        """insignias: {id_modulo: texto}, p. ej. {"alertas": "2 alertas"}"""
         tarjetas = ft.ResponsiveRow(
             [_tarjeta(m, al_abrir_modulo, insignias.get(m.id), tema.acento(i))
              for i, m in enumerate(modulos)],
@@ -93,7 +90,8 @@ class VistaDashboard:
             expand=True,
             padding=ft.Padding.only(left=40, right=40, top=0, bottom=24),
             content=ft.Column(
-                [papel_picado(), _encabezado(usuario, modulos, al_cerrar_sesion), tarjetas],
+                [papel_picado(), encabezado(usuario, usuario.descripcion(m.titulo for m in modulos),
+                            al_cerrar_sesion), tarjetas],
                 spacing=24,
                 scroll=ft.ScrollMode.AUTO,
                 expand=True,

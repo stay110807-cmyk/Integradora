@@ -1,14 +1,10 @@
-"""Diálogo de formulario genérico: campos, aviso de error y botones Cancelar / Guardar."""
 import flet as ft
 
 from . import tema
-from .componentes import Aviso, boton, texto
+from .componentes import Aviso, boton, botones_dialogo, texto
 
 
 class DialogoFormulario:
-    """campos: {clave: control}. filas: controles a mostrar (ya acomodados).
-    al_guardar(datos) devuelve un mensaje de error, o None si todo salió bien."""
-
     def __init__(self, ventana, titulo, campos, filas, al_guardar, ancho=560,
                  texto_guardar="Guardar", aviso_inicial=None):
         self._ventana = ventana
@@ -23,18 +19,18 @@ class DialogoFormulario:
             spacing=16,
             tight=True,
             width=ancho,
-            scroll=ft.ScrollMode.AUTO,
             horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
         )
         self._dialogo = ft.AlertDialog(
             modal=True,
+            scrollable=True,
             title=texto(titulo, 26, True),
             content=contenido,
-            actions=[
+            actions=[botones_dialogo(
                 boton("Cancelar", lambda e: ventana.cerrar_dialogo(), estilo="secundario",
                       ancho=130, alto=48),
-                boton(texto_guardar, self._guardar, alto=48),
-            ],
+                boton(texto_guardar, self._guardar, ancho=150, alto=48),
+            )],
             actions_alignment=ft.MainAxisAlignment.END,
             bgcolor=tema.TARJETA,
         )

@@ -1,17 +1,10 @@
-"""Vista: diálogo para crear o editar un producto (flujo "Formulario" del mapa de navegación)."""
 import flet as ft
 
 from . import tema
-from .componentes import Aviso, boton, campo, con_etiqueta, selector, texto
+from .componentes import Aviso, boton, botones_dialogo, campo, con_etiqueta, selector, texto
 
 
 class FormularioProducto:
-    """Diálogo modal. al_guardar(datos) devuelve un mensaje de error, o None si todo salió bien.
-
-    datos: diccionario con los valores iniciales (vacío para un producto nuevo).
-    marcas: lista de OpcionMarca para el selector de marca.
-    """
-
     def __init__(self, ventana, titulo, datos, marcas, al_guardar):
         self._ventana = ventana
         self._al_guardar = al_guardar
@@ -25,13 +18,13 @@ class FormularioProducto:
                                  sugerencia="Elige la marca", expand=True),
             "descripcion": campo("Ej. Algodón, talla M", datos.get("descripcion", "")),
             "precio": campo("0.00", datos.get("precio", ""), expand=True,
-                            teclado=ft.KeyboardType.NUMBER),
+                            teclado=ft.KeyboardType.NUMBER, filtro="precio"),
             "existencia": campo("0", datos.get("existencia", ""), expand=True,
-                                teclado=ft.KeyboardType.NUMBER),
+                                teclado=ft.KeyboardType.NUMBER, filtro="entero"),
         }
         if not marcas:
-            self._aviso.mostrar("Todavía no hay marcas registradas. Da de alta un proveedor "
-                                "y su marca antes de crear productos.", "aviso")
+            self._aviso.mostrar("Primero registra a un emprendedor y su marca para poder "
+                                "agregar productos.", "aviso")
 
         c = self._campos
         contenido = ft.Column(
@@ -48,18 +41,18 @@ class FormularioProducto:
             spacing=16,
             tight=True,
             width=560,
-            scroll=ft.ScrollMode.AUTO,
             horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
         )
         self._dialogo = ft.AlertDialog(
             modal=True,
+            scrollable=True,
             title=texto(titulo, 26, True),
             content=contenido,
-            actions=[
+            actions=[botones_dialogo(
                 boton("Cancelar", lambda e: ventana.cerrar_dialogo(), estilo="secundario",
                       ancho=130, alto=48),
                 boton("Guardar", self._guardar, ancho=150, alto=48),
-            ],
+            )],
             actions_alignment=ft.MainAxisAlignment.END,
             bgcolor=tema.TARJETA,
         )

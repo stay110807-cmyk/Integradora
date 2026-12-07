@@ -1,4 +1,3 @@
-"""Modelo: datos de la marca (nombre y eslogan)."""
 from dataclasses import dataclass
 
 

@@ -1,20 +1,18 @@
-"""Vista: módulo Corte a proveedores (lo que se le paga a cada emprendedor)."""
 import flet as ft
 
-from models.venta import TARJETA
 
 from . import tabla, tema
-from .componentes import boton, dato, pildora, texto
+from .componentes import boton, dato, fila_datos, pildora_pago, texto
 from .tabla import Columna
 from .vista_base import VistaBase
 from .vista_movimientos import fecha_corta
 
 _COL_PENDIENTES = [
     Columna("Proveedor", 3),
-    Columna("Ventas desde", 2),
+    Columna("Ventas desde", 2, en_vertical=False),
     Columna("Piezas", 2, "centro"),
     Columna("Vendido", 2, "der"),
-    Columna("Comisión", 2, "der"),
+    Columna("Comisión", 2, "der", en_vertical=False),
     Columna("A pagar", 2, "der"),
     Columna("Acciones", 4, "centro"),
 ]
@@ -22,10 +20,10 @@ _COL_PENDIENTES = [
 _COL_CORTES = [
     Columna("Fecha del corte", 3),
     Columna("Proveedor", 3),
-    Columna("Periodo de ventas", 4),
+    Columna("Periodo de ventas", 4, en_vertical=False),
     Columna("Piezas", 1, "centro"),
     Columna("Pagado", 2, "der"),
-    Columna("Registró", 2),
+    Columna("Registró", 2, en_vertical=False),
 ]
 
 _COL_DETALLE = [
@@ -33,7 +31,7 @@ _COL_DETALLE = [
     Columna("Venta", 1),
     Columna("Producto", 4),
     Columna("Cant.", 1, "centro"),
-    Columna("Pago", 2),
+    Columna("Pago", 2, en_vertical=False),
     Columna("Le toca", 2, "der"),
 ]
 
@@ -51,8 +49,7 @@ def _titulo_seccion(titulo, detalle):
 
 
 class VistaCortes(VistaBase):
-    """al_pendientes() -> [Pendiente]; al_historial() -> [Corte];
-    al_ver(pendiente) muestra el detalle; al_registrar(pendiente) registra el corte."""
+    """Clase hija de VistaBase (HERENCIA)."""
 
     def __init__(self, modulo, al_volver, al_pendientes, al_historial, al_ver, al_registrar):
         super().__init__(modulo, al_volver)
@@ -61,7 +58,7 @@ class VistaCortes(VistaBase):
         self._al_ver = al_ver
         self._al_registrar = al_registrar
 
-        self._datos = ft.Row(spacing=16)
+        self._datos = ft.Container()
         self._pendientes = tabla.cuerpo_con_scroll()
         self._cortes = tabla.cuerpo_con_scroll()
         self._vacio = texto("", 15, color=tema.TINTA_SUAVE)
@@ -70,29 +67,29 @@ class VistaCortes(VistaBase):
             ft.Container(content=self._datos,
                          padding=ft.Padding.only(left=24, right=24, top=24, bottom=0)),
             _titulo_seccion("Pendiente de pagar",
-                            "Lo vendido de cada emprendedor desde su último corte (la comisión es el "
-                            "4% del banco en pagos con tarjeta). Al registrar el corte, esas "
-                            "ventas quedan marcadas como pagadas."),
+                            "Lo que ha vendido cada emprendedor desde su último pago (con tarjeta "
+                            "se descuenta el 4% del banco). Cuando le pagues, toca «Registrar corte»."),
             tabla.seccion(_COL_PENDIENTES, self._pendientes),
             ft.Container(content=self._vacio, padding=ft.Padding.only(left=24, top=8)),
-            _titulo_seccion("Cortes realizados", "Historial de pagos a proveedores."),
+            _titulo_seccion("Cortes realizados", "Los pagos que ya hiciste."),
             tabla.seccion(_COL_CORTES, self._cortes),
             ft.Container(height=24),
         ]
         self.refrescar()
 
     def refrescar(self):
+        """POLIMORFISMO: sobrescribe VistaBase.refrescar()."""
         pendientes = self._al_pendientes()
         cortes = self._al_historial()
         total = sum(p.a_pagar for p in pendientes)
-        self._datos.controls = [
+        self._datos.content = fila_datos([
             dato("Total pendiente de pagar", tema.dinero(total),
                  tema.ROSA_MEXICANO if total else tema.TINTA),
             dato("Proveedores con pendiente", str(len(pendientes))),
             dato("Último corte", _solo_fecha(cortes[0].fecha_pago) if cortes else "—"),
-        ]
+        ])
         self._pendientes.controls = [self._fila_pendiente(i, p) for i, p in enumerate(pendientes)]
-        self._vacio.value = "" if pendientes else "No hay nada pendiente: todos los proveedores están al corriente."
+        self._vacio.value = "" if pendientes else "¡Todo al día! No le debes nada a ningún emprendedor."
         self._cortes.controls = [self._fila_corte(i, c) for i, c in enumerate(cortes)]
 
     def _fila_pendiente(self, indice, p):
@@ -105,9 +102,9 @@ class VistaCortes(VistaBase):
                   color=tema.TINTA_SUAVE),
             texto(tema.dinero(p.a_pagar), negrita=True),
             ft.Row([
-                boton("Ver", lambda e: self._al_ver(p), estilo="secundario", ancho=80, alto=32,
+                boton("Ver", lambda e: self._al_ver(p), estilo="secundario", ancho=64, alto=32,
                       tam=14),
-                boton("Registrar corte", lambda e: self._al_registrar(p), ancho=150, alto=32,
+                boton("Registrar corte", lambda e: self._al_registrar(p), ancho=136, alto=32,
                       tam=14),
             ], spacing=8, tight=True),
         ], indice, alto=56, acento=tema.CEMPASUCHIL)
@@ -129,8 +126,7 @@ class VistaCortes(VistaBase):
 def dialogo_detalle_pendiente(ventana, pendiente, lineas):
     filas = []
     for i, l in enumerate(lineas):
-        pago = (pildora("Tarjeta", tema.AVISO_FONDO, tema.AVISO_TEXTO) if l.forma_pago == TARJETA
-                else pildora("Efectivo", tema.OK_FONDO, tema.OK_TEXTO))
+        pago = pildora_pago(l.forma_pago)
         filas.append(tabla.fila(_COL_DETALLE, [
             texto(fecha_corta(l.fecha_hora), 14, color=tema.TINTA_SUAVE),
             texto(f"#{l.id_venta}"),

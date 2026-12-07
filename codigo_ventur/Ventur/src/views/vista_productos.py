@@ -1,4 +1,3 @@
-"""Vista: módulo Productos (Ventur_Mockup_Productos.svg)."""
 import flet as ft
 
 from models.productos import AGOTADO, DISPONIBLE, STOCK_BAJO
@@ -8,9 +7,10 @@ from .componentes import boton, campo, opciones_selector, pildora, selector, tex
 from .tabla import Columna
 from .vista_base import VistaBase
 
-TODAS = "todas"          # clave de la opción "Todas las marcas"
+TODAS = "todas"
+ACTIVOS = "activos"
+BAJAS = "bajas"
 
-# estado -> (texto de la píldora, fondo, color del texto, color de la barra lateral)
 _ESTADOS = {
     DISPONIBLE: ("Disponible", tema.OK_FONDO, tema.OK_TEXTO, None),
     STOCK_BAJO: ("Stock bajo", tema.AVISO_FONDO, tema.AVISO_TEXTO, tema.AVISO_BORDE),
@@ -18,26 +18,33 @@ _ESTADOS = {
 }
 
 _COLUMNAS = [
-    Columna("Código", 2),
+    Columna("Código", 2, en_vertical=False),
     Columna("Producto", 4),
-    Columna("Marca", 2),
+    Columna("Marca", 2, en_vertical=False),
     Columna("Precio venta", 2, "der"),
     Columna("Existencia", 2, "centro"),
-    Columna("Estado", 2),
-    Columna("Acciones", 2, "centro"),
+    Columna("Estado", 2, en_vertical=False),
+    Columna("Acciones", 4, "centro"),
 ]
 
 
 class VistaProductos(VistaBase):
-    def __init__(self, modulo, al_volver, al_buscar, al_marcas, al_nuevo, al_editar):
+    """Clase hija de VistaBase (HERENCIA)."""
+
+    def __init__(self, modulo, al_volver, al_buscar, al_marcas, al_nuevo, al_editar,
+                 al_cambiar_activo):
         super().__init__(modulo, al_volver)
         self._al_buscar = al_buscar
         self._al_marcas = al_marcas
         self._al_editar = al_editar
+        self._al_cambiar_activo = al_cambiar_activo
+        self._limite = tabla.PAGINA
+        self._estado = selector([(ACTIVOS, "Activos"), (BAJAS, "Dados de baja")], ACTIVOS,
+                                lambda e: self._nueva_busqueda(), ancho=190)
 
         self._busqueda = campo("Ej. 7500000000011, Camisa, Hilos Ana", buscador=True,
-                               expand=True, al_cambiar=lambda e: self._llenar())
-        self._marca = selector(self._opciones_marca(), TODAS, lambda e: self._llenar(),
+                               expand=True, al_cambiar=lambda e: self._nueva_busqueda())
+        self._marca = selector(self._opciones_marca(), TODAS, lambda e: self._nueva_busqueda(),
                                ancho=260)
         self._filas = tabla.cuerpo_con_scroll()
         self._resumen = texto("", 15, color=tema.TINTA_SUAVE)
@@ -45,12 +52,8 @@ class VistaProductos(VistaBase):
         superior = ft.Column(
             [
                 texto("Buscar por código, nombre, marca o proveedor", 16, True),
-                ft.Row(
-                    [self._busqueda, self._marca,
-                     boton("Nuevo producto", lambda e: al_nuevo(), ancho=200, alto=48)],
-                    spacing=16,
-                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                ),
+                *self._filas_busqueda(boton("Nuevo producto", lambda e: al_nuevo(),
+                                            ancho=200, alto=48)),
             ],
             spacing=8,
         )
@@ -67,8 +70,15 @@ class VistaProductos(VistaBase):
         ]
         self._llenar()
 
+    def _filas_busqueda(self, nuevo):
+        fila = dict(spacing=16, vertical_alignment=ft.CrossAxisAlignment.CENTER)
+        if tema.compacto():
+            return [ft.Row([self._busqueda, nuevo], **fila),
+                    ft.Row([self._marca, self._estado], **fila)]
+        return [ft.Row([self._busqueda, self._marca, self._estado, nuevo], **fila)]
+
     def refrescar(self):
-        """Vuelve a leer los productos (después de crear o editar uno)."""
+        """POLIMORFISMO: sobrescribe VistaBase.refrescar()."""
         opciones = self._opciones_marca()
         self._marca.options = opciones_selector(opciones)
         if self._marca.value not in [clave for clave, _ in opciones]:
@@ -88,21 +98,50 @@ class VistaProductos(VistaBase):
                   overflow=ft.TextOverflow.ELLIPSIS),
             texto(tema.dinero(p.precio)),
             texto(str(p.existencia), negrita=True),
-            pildora(etiqueta, fondo, color),
+            pildora(etiqueta, fondo, color) if p.activo
+            else pildora("De baja", tema.CAMPO_SOLO_LECTURA, tema.TINTA_SUAVE),
+            self._acciones(p),
+        ], indice, alto=56, acento=acento if p.activo else None)
+
+    def _acciones(self, p):
+        if not p.activo:
+            return boton("Reactivar", lambda e: self._al_cambiar_activo(p),
+                         estilo="secundario", ancho=110, alto=32, tam=14)
+        return ft.Row([
             boton("Editar", lambda e: self._al_editar(p), estilo="secundario",
-                  ancho=96, alto=32, tam=14),
-        ], indice, alto=56, acento=acento)
+                  ancho=76, alto=32, tam=14),
+            boton("Baja", lambda e: self._al_cambiar_activo(p), estilo="peligro",
+                  ancho=64, alto=32, tam=14),
+        ], spacing=8, tight=True)
+
+    def _nueva_busqueda(self):
+        self._limite = tabla.PAGINA
+        self._llenar()
+
+    def _ver_mas(self):
+        self._limite += tabla.PAGINA
+        self._llenar()
 
     def _llenar(self):
         marca = self._marca.value
+        activos = self._estado.value != BAJAS
         productos = self._al_buscar(self._busqueda.value or "",
-                                    None if marca in (None, TODAS) else int(marca))
-        self._filas.controls = [self._fila(i, p) for i, p in enumerate(productos)]
+                                    None if marca in (None, TODAS) else int(marca), activos)
+        self._filas.controls = tabla.paginar(productos, self._fila, self._limite, self._ver_mas)
 
         total = len(productos)
         alertas = sum(1 for p in productos if p.con_alerta)
         if total == 0:
-            self._resumen.value = "No se encontraron productos."
+            if not activos:
+                self._resumen.value = "No hay productos dados de baja."
+            elif self._busqueda.value or marca not in (None, TODAS):
+                self._resumen.value = "No encontramos productos con esa búsqueda."
+            else:
+                self._resumen.value = "Todavía no hay productos. Toca «Nuevo producto» para agregar el primero."
+        elif not activos:
+            self._resumen.value = (f"{total} producto{'' if total == 1 else 's'} dado"
+                                   f"{'' if total == 1 else 's'} de baja · no aparecen en Caja "
+                                   "ni en los reportes")
         else:
             self._resumen.value = (f"{total} producto{'' if total == 1 else 's'} · "
-                                   f"{alertas} con alerta de existencias")
+                                   f"{alertas} por acabarse")

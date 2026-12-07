@@ -1,4 +1,3 @@
-"""Vista: módulo Respaldo y restauración."""
 import flet as ft
 
 from . import tabla, tema
@@ -15,9 +14,10 @@ _COLUMNAS = [
 
 
 class VistaRespaldo(VistaBase):
-    """al_listar() -> [Respaldo]; al_crear(); al_restaurar(respaldo); carpeta: texto."""
+    """Clase hija de VistaBase (HERENCIA)."""
 
-    def __init__(self, modulo, al_volver, al_listar, al_crear, al_restaurar, carpeta):
+    def __init__(self, modulo, al_volver, al_listar, al_crear, al_restaurar, carpeta,
+                 al_exportar, al_importar):
         super().__init__(modulo, al_volver)
         self._al_listar = al_listar
         self._al_restaurar = al_restaurar
@@ -30,15 +30,29 @@ class VistaRespaldo(VistaBase):
                 ft.Row(
                     [
                         ft.Column(
-                            [texto("Haz un respaldo al cerrar el día.", 18, True),
-                             texto("Restaurar regresa toda la información (productos, ventas, "
-                                   "empleados) a como estaba en ese respaldo. Antes de restaurar "
-                                   "se guarda solo un respaldo automático de cómo estaba.", 15,
+                            [texto("Te recomendamos guardar un respaldo al cerrar el día.", 18, True),
+                             texto("Si algo sale mal, puedes regresar toda la información a como "
+                                   "estaba en un respaldo. Antes de hacerlo, guardamos uno de "
+                                   "cómo está ahora, por si acaso.", 15,
                                    color=tema.TINTA_SUAVE)],
                             spacing=4, expand=True),
-                        boton("Crear respaldo ahora", lambda e: al_crear(), alto=52),
+                        boton("Guardar respaldo ahora", lambda e: al_crear(), alto=52),
                     ],
                     spacing=24,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                ),
+                ft.Row(
+                    [
+                        ft.Column(
+                            [texto("¿Lo quieres fuera de la tablet?", 16, True),
+                             texto("Expórtalo para pasarlo a una USB, a Drive o por WhatsApp. "
+                                   "Con «Importar» cargas uno que guardaste antes.", 14,
+                                   color=tema.TINTA_SUAVE)],
+                            spacing=2, expand=True),
+                        boton("Exportar", al_exportar, estilo="secundario", ancho=130, alto=44),
+                        boton("Importar", al_importar, estilo="secundario", ancho=130, alto=44),
+                    ],
+                    spacing=12,
                     vertical_alignment=ft.CrossAxisAlignment.CENTER,
                 ),
                 self.aviso.control,
@@ -50,24 +64,25 @@ class VistaRespaldo(VistaBase):
                          padding=ft.Padding.only(left=24, right=24, top=24, bottom=20)),
             tabla.seccion(_COLUMNAS, self._filas),
             ft.Container(
-                content=ft.Column([self._resumen,
-                                   texto(f"Carpeta: {carpeta}", 13, color=tema.TINTA_SUAVE,
-                                         selectable=True)], spacing=4),
+                content=ft.Column([self._resumen] + ([
+                                   texto(f"Se guardan en: {carpeta}", 13, color=tema.TINTA_SUAVE,
+                                         selectable=True)] if carpeta else []), spacing=4),
                 padding=ft.Padding.only(left=24, right=24, top=14, bottom=24)),
         ]
         self.refrescar()
 
     def refrescar(self):
+        """POLIMORFISMO: sobrescribe VistaBase.refrescar()."""
         respaldos = self._al_listar()
         self._filas.controls = [self._fila(i, r) for i, r in enumerate(respaldos)]
         n = len(respaldos)
         self._resumen.value = (f"{n} respaldo{'' if n == 1 else 's'} guardado{'' if n == 1 else 's'} "
-                               "(se conservan los 30 más recientes)"
-                               if respaldos else "Todavía no hay respaldos.")
+                               "· se guardan los 30 más recientes"
+                               if respaldos else "Aún no hay respaldos guardados.")
 
     def _fila(self, indice, r):
         if r.automatico:
-            tipo = pildora("Automático (antes de restaurar)", tema.AVISO_FONDO, tema.AVISO_TEXTO)
+            tipo = pildora("Automático", tema.AVISO_FONDO, tema.AVISO_TEXTO)
         else:
             tipo = pildora("Manual", tema.OK_FONDO, tema.OK_TEXTO)
         return tabla.fila(_COLUMNAS, [

@@ -1,18 +1,16 @@
-"""Piezas reutilizables: texto, botón, píldora, aviso, campo y selector."""
 import inspect
 
 import flet as ft
 
 from . import tema
 
-# estilo de botón: (fondo, color del texto, color del borde o None)
 _ESTILOS_BOTON = {
     "primario": (tema.ROSA_MEXICANO, tema.BLANCO, None),
     "oscuro": (tema.TINTA, tema.BLANCO, None),
     "secundario": (tema.TARJETA, tema.TINTA, tema.TINTA),
     "peligro": (tema.TARJETA, tema.ROJO, tema.ROJO),
     "campo": (tema.TARJETA, tema.TINTA, tema.CAMPO_BORDE),
-    "claro": (tema.TINTA, tema.BLANCO, tema.BLANCO),   # sobre el banner oscuro
+    "claro": (tema.TINTA, tema.BLANCO, tema.BLANCO),
 }
 
 
@@ -26,10 +24,6 @@ def espacio(alto):
 
 
 def papel_picado(alto=34, banderas=14, separacion=8):
-    """Tira de papel picado: banderitas de colores colgando de un hilo.
-
-    Cada bandera lleva "recortes" (puntos del color del fondo) como el papel picado real.
-    """
     def recorte(tam):
         return ft.Container(width=tam, height=tam, bgcolor=tema.FONDO,
                             border_radius=ft.BorderRadius.all(tam / 2))
@@ -54,7 +48,7 @@ def papel_picado(alto=34, banderas=14, separacion=8):
 
     return ft.Column(
         [
-            ft.Container(height=2, bgcolor=tema.TINTA),          # el hilo
+            ft.Container(height=2, bgcolor=tema.TINTA),
             ft.Row([bandera(tema.acento(i)) for i in range(banderas)], spacing=separacion),
         ],
         spacing=0,
@@ -62,7 +56,6 @@ def papel_picado(alto=34, banderas=14, separacion=8):
 
 
 def boton(contenido, al_click, estilo="primario", ancho=None, alto=44, tam=16):
-    """Botón con esquinas redondeadas. al_click recibe el evento (puede ser async)."""
     fondo, color, borde = _ESTILOS_BOTON[estilo]
     return ft.Container(
         content=ft.Text(contenido, size=tam, weight=ft.FontWeight.BOLD, color=color),
@@ -72,17 +65,26 @@ def boton(contenido, al_click, estilo="primario", ancho=None, alto=44, tam=16):
         border=ft.Border.all(2, borde) if borde else None,
         border_radius=ft.BorderRadius.all(6),
         alignment=ft.Alignment.CENTER,
-        # En botones angostos el margen de 24 px se comía el espacio del texto y lo
-        # empujaba fuera del centro; ahí el texto se centra sin margen.
         padding=(ft.Padding.symmetric(horizontal=24, vertical=0)
-                 if ancho is None or ancho >= 110 else None),
+                 if ancho is None or ancho >= 170 else None),
         ink=True,
         on_click=al_click,
     )
 
 
+def pildora_pago(forma_pago):
+    colores = {"tarjeta": (tema.AVISO_FONDO, tema.AVISO_TEXTO),
+               "transferencia": (tema.INFO_FONDO, tema.INFO_TEXTO)}
+    fondo, color = colores.get(forma_pago, (tema.OK_FONDO, tema.OK_TEXTO))
+    return pildora(forma_pago.capitalize(), fondo, color)
+
+
+def botones_dialogo(cancelar, accion):
+    return ft.Row([cancelar, accion], spacing=64, tight=True,
+                  alignment=ft.MainAxisAlignment.END)
+
+
 def boton_icono(icono, al_click, estilo="campo", tam=40, tam_icono=22):
-    """Botón cuadrado con un ícono centrado (por ejemplo + y − de la Caja)."""
     fondo, color, borde = _ESTILOS_BOTON[estilo]
     return ft.Container(
         content=ft.Icon(icono, size=tam_icono, color=color),
@@ -98,7 +100,6 @@ def boton_icono(icono, al_click, estilo="campo", tam=40, tam_icono=22):
 
 
 def pildora(contenido, fondo, color, tam=14):
-    """Etiqueta redonda (estado de un producto, insignias)."""
     return ft.Container(
         content=ft.Text(contenido, size=tam, weight=ft.FontWeight.BOLD, color=color),
         bgcolor=fondo,
@@ -108,8 +109,6 @@ def pildora(contenido, fondo, color, tam=14):
 
 
 class Aviso:
-    """Franja de aviso: roja = error, amarilla = advertencia. Empieza oculta."""
-
     _ESTILOS = {
         "error": (tema.ERROR_FONDO, tema.ERROR_BORDE, tema.ERROR_TEXTO),
         "aviso": (tema.AVISO_FONDO, tema.AVISO_BORDE, tema.AVISO_TEXTO),
@@ -136,14 +135,22 @@ class Aviso:
         self.control.visible = False
 
 
-def campo(sugerencia="", valor="", clave=False, solo_lectura=False, buscador=False,
-          al_cambiar=None, al_enviar=None, teclado=None, autofocus=False, expand=False):
-    """Campo de texto con el estilo de los mockups.
+_FILTROS = {
+    "telefono": r"^[0-9 ]*$",
+    "entero": r"^[0-9]*$",
+    "precio": r"^[0-9]*[.]?[0-9]{0,2}$",
+}
 
-    al_cambiar / al_enviar reciben el evento (e.control.value trae el texto).
-    clave=True oculta lo escrito y muestra el ojito para revelarlo.
-    """
+
+def campo(sugerencia="", valor="", clave=False, solo_lectura=False, buscador=False,
+          al_cambiar=None, al_enviar=None, teclado=None, autofocus=False, expand=False,
+          solo_numeros=False, filtro=None):
     opciones = {}
+    if solo_numeros:
+        filtro = "telefono"
+    if filtro:
+        opciones["input_filter"] = ft.InputFilter(regex_string=_FILTROS[filtro], allow=True,
+                                                  replacement_string="")
     if buscador:
         opciones["prefix_icon"] = ft.Icons.SEARCH
     if teclado is not None:
@@ -166,18 +173,18 @@ def campo(sugerencia="", valor="", clave=False, solo_lectura=False, buscador=Fal
         content_padding=ft.Padding.symmetric(horizontal=16, vertical=14),
         autofocus=autofocus,
         expand=expand,
+        on_focus=lambda e: tema.avisar_foco(True),
+        on_blur=lambda e: tema.avisar_foco(False),
         **opciones,
     )
 
 
 def opciones_selector(opciones):
-    """Acepta textos ("Ropa") o pares (clave, texto) como ("3", "Hilos Ana · Ana")."""
     return [ft.DropdownOption(key=o[0], text=o[1]) if isinstance(o, tuple)
             else ft.DropdownOption(key=o, text=o) for o in opciones]
 
 
 def selector(opciones, valor, al_cambiar=None, ancho=220, sugerencia=None, expand=False):
-    """Lista desplegable. al_cambiar recibe el evento (e.control.value trae la clave)."""
     extra = {"on_select": al_cambiar} if al_cambiar is not None else {}
     return ft.Dropdown(
         width=None if expand else ancho,
@@ -192,13 +199,11 @@ def selector(opciones, valor, al_cambiar=None, ancho=220, sugerencia=None, expan
 
 
 def con_etiqueta(etiqueta, control, **opciones):
-    """Etiqueta en negritas arriba de un campo."""
     opciones.setdefault("horizontal_alignment", ft.CrossAxisAlignment.STRETCH)
     return ft.Column([texto(etiqueta, 15, True), control], spacing=6, **opciones)
 
 
 def dato(titulo, valor, color=tema.TINTA):
-    """Recuadro con un número importante (totales del Historial y del Reporte)."""
     return ft.Container(
         content=ft.Column([texto(titulo, 14, color=tema.TINTA_SUAVE), texto(valor, 24, True, color)],
                           spacing=2, tight=True),
@@ -210,8 +215,14 @@ def dato(titulo, valor, color=tema.TINTA):
     )
 
 
+def fila_datos(datos):
+    if not tema.compacto():
+        return ft.Row(datos, spacing=16)
+    filas = [ft.Row(datos[i:i + 3], spacing=12) for i in range(0, len(datos), 3)]
+    return ft.Column(filas, spacing=12)
+
+
 async def enfocar(control):
-    """Pone el cursor en un campo (focus() es asíncrono en Flet 1.x)."""
     resultado = control.focus()
     if inspect.isawaitable(resultado):
         await resultado

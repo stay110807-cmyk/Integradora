@@ -1,0 +1,5 @@
+datos/
+build/
+.flet/
+__pycache__/
+*.pyc

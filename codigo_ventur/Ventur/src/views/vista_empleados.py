@@ -1,4 +1,3 @@
-"""Vista: módulo Empleados (altas, edición, bajas y reactivación)."""
 import flet as ft
 
 from models.usuario import Rol
@@ -12,17 +11,16 @@ from .vista_base import VistaBase
 _COLUMNAS = [
     Columna("Nombre", 3),
     Columna("Usuario", 2),
-    Columna("Rol", 2),
-    Columna("Teléfono", 2),
-    Columna("Correo", 3),
+    Columna("Rol", 3),
+    Columna("Teléfono", 2, en_vertical=False),
+    Columna("Correo", 3, en_vertical=False),
     Columna("Estado", 2),
-    Columna("Acciones", 3, "centro"),
+    Columna("Acciones", 4, "centro"),
 ]
 
 
 class VistaEmpleados(VistaBase):
-    """al_listar() -> [Empleado]; al_nuevo(); al_editar(empleado);
-    al_cambiar_activo(empleado) da de baja o reactiva."""
+    """Clase hija de VistaBase (HERENCIA)."""
 
     def __init__(self, modulo, al_volver, al_listar, al_nuevo, al_editar, al_cambiar_activo):
         super().__init__(modulo, al_volver)
@@ -34,7 +32,7 @@ class VistaEmpleados(VistaBase):
         self._resumen = texto("", 15, color=tema.TINTA_SUAVE)
         superior = ft.Row(
             [
-                texto("Las bajas no se borran: así se conservan sus ventas y movimientos.",
+                texto("Si das de baja a alguien, sus ventas se quedan guardadas.",
                       16, color=tema.TINTA_SUAVE, expand=True),
                 boton("Nuevo empleado", lambda e: al_nuevo(), alto=48),
             ],
@@ -51,6 +49,7 @@ class VistaEmpleados(VistaBase):
         self.refrescar()
 
     def refrescar(self):
+        """POLIMORFISMO: sobrescribe VistaBase.refrescar()."""
         empleados = self._al_listar()
         self._filas.controls = [self._fila(i, e) for i, e in enumerate(empleados)]
         activos = sum(1 for e in empleados if e.activo)
@@ -64,11 +63,11 @@ class VistaEmpleados(VistaBase):
         if e.activo:
             estado = pildora("Activo", tema.OK_FONDO, tema.OK_TEXTO)
             accion = boton("Dar de baja", lambda ev: self._al_cambiar_activo(e),
-                           estilo="peligro", alto=32, tam=14)
+                           estilo="peligro", ancho=104, alto=32, tam=14)
         else:
             estado = pildora("Baja", tema.CAMPO_SOLO_LECTURA, tema.TINTA_SUAVE)
             accion = boton("Reactivar", lambda ev: self._al_cambiar_activo(e),
-                           estilo="secundario", alto=32, tam=14)
+                           estilo="secundario", ancho=104, alto=32, tam=14)
         return tabla.fila(_COLUMNAS, [
             texto(e.nombre, negrita=True, color=gris, max_lines=1,
                   overflow=ft.TextOverflow.ELLIPSIS),
@@ -79,13 +78,12 @@ class VistaEmpleados(VistaBase):
                   overflow=ft.TextOverflow.ELLIPSIS),
             estado,
             ft.Row([boton("Editar", lambda ev: self._al_editar(e), estilo="secundario",
-                          ancho=88, alto=32, tam=14), accion],
+                          ancho=76, alto=32, tam=14), accion],
                    spacing=8, tight=True),
         ], indice, alto=60)
 
 
 def formulario_empleado(ventana, empleado, al_guardar):
-    """empleado = None para alta. al_guardar(datos) -> error o None."""
     nuevo = empleado is None
     e = empleado
     campos = {
@@ -96,7 +94,7 @@ def formulario_empleado(ventana, empleado, al_guardar):
         "contrasena": campo("Mínimo 6 caracteres" if nuevo else "Déjala vacía para no cambiarla",
                             clave=True),
         "telefono": campo("Ej. 618 123 4567", "" if nuevo else e.telefono, expand=True,
-                          teclado=ft.KeyboardType.PHONE),
+                          teclado=ft.KeyboardType.PHONE, solo_numeros=True),
         "correo": campo("Ej. luis@correo.com", "" if nuevo else e.correo, expand=True,
                         teclado=ft.KeyboardType.EMAIL),
         "direccion": campo("Calle, número y colonia", "" if nuevo else e.direccion),

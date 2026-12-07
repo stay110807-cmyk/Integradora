@@ -1,7 +1,3 @@
-"""Modelo: módulos del panel de control y qué rol puede verlos.
-
-El orden de la lista es el orden en pantalla (izquierda a derecha, arriba abajo).
-"""
 from dataclasses import dataclass
 from typing import List
 
@@ -10,7 +6,7 @@ from .usuario import Rol
 
 @dataclass(frozen=True)
 class Modulo:
-    id: str                 # también es el nombre del PNG en assets/iconos/
+    id: str
     titulo: str
     descripcion: str
     solo_admin: bool = False
@@ -18,17 +14,17 @@ class Modulo:
 
 class RepositorioModulos:
     _MODULOS = [
-        Modulo("productos", "Productos", "Catálogo, precios y existencias."),
-        Modulo("caja", "Caja", "Punto de venta y cobro."),
-        Modulo("movimientos", "Movimientos", "Registro de entradas y salidas de inventario."),
-        Modulo("alertas", "Alertas de stock", "Productos agotados o con stock bajo.", True),
-        Modulo("empleados", "Empleados", "Altas, bajas y cuentas del personal.", True),
-        Modulo("historial", "Historial", "Consulta de ventas y movimientos anteriores.", True),
-        Modulo("cortes", "Corte a proveedores", "Lo que se le paga a cada emprendedor.", True),
-        Modulo("respaldo", "Respaldo y restauración", "Copias de seguridad de tu información.", True),
-        Modulo("reporte", "Reporte de existencias", "Existencias actuales de todos los productos.", True),
+        Modulo("productos", "Productos", "Todo lo que hay en la tienda."),
+        Modulo("caja", "Caja", "Aquí cobras tus ventas."),
+        Modulo("movimientos", "Movimientos", "Lo que entra y sale de la tienda."),
+        Modulo("alertas", "Alertas de stock", "Lo que se está acabando.", True),
+        Modulo("empleados", "Empleados", "Tu equipo de trabajo.", True),
+        Modulo("proveedores", "Proveedores y marcas", "Los emprendedores y sus marcas.", True),
+        Modulo("historial", "Historial", "Las ventas que has hecho.", True),
+        Modulo("cortes", "Corte a proveedores", "Lo que le toca a cada emprendedor.", True),
+        Modulo("respaldo", "Respaldo y restauración", "Guarda una copia de tu información.", True),
+        Modulo("reporte", "Reporte de existencias", "Cuánto tienes y cuánto vale.", True),
     ]
 
     def para_rol(self, rol: Rol) -> List[Modulo]:
-        """El administrador ve todo; el empleado solo lo que no es exclusivo del administrador."""
         return [m for m in self._MODULOS if rol is Rol.ADMIN or not m.solo_admin]

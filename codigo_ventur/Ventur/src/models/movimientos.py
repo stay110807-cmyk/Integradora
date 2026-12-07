@@ -1,11 +1,8 @@
-"""Modelo: movimientos de inventario (tabla movimientos_inventario).
-
-cantidad lleva signo: positivo = entra mercancía, negativo = sale.
-"""
 from dataclasses import dataclass
 from typing import List, Optional
 
 from .base_datos import ahora, transaccion
+from .productos import MAX_PIEZAS
 
 ENTRADA = "entrada"
 SALIDA = "salida"
@@ -34,7 +31,6 @@ class Movimiento:
 class RepositorioMovimientos:
     def listar(self, tipo: Optional[str] = None, texto: str = "",
                limite: int = 300) -> List[Movimiento]:
-        """Los más recientes primero."""
         condiciones, valores = [], []
         if tipo:
             condiciones.append("m.tipo = ?")
@@ -62,14 +58,15 @@ class RepositorioMovimientos:
 
     def registrar(self, id_producto: int, id_empleado: int, tipo: str, cantidad: int,
                   observaciones: str = "") -> None:
-        """Registra una entrada (llegó mercancía) o salida (merma, devolución al proveedor…)
-        y actualiza la existencia. Lanza ValueError con un mensaje legible."""
         if tipo not in (ENTRADA, SALIDA):
             raise ValueError("Elige si es entrada o salida.")
         if cantidad <= 0:
             raise ValueError("La cantidad debe ser mayor que cero.")
+        if cantidad > MAX_PIEZAS:
+            raise ValueError(f"No se pueden mover más de {MAX_PIEZAS} piezas a la vez. "
+                             "Revisa la cantidad.")
         if tipo == SALIDA and not observaciones.strip():
-            raise ValueError("Escribe el motivo de la salida (merma, devolución, etc.).")
+            raise ValueError("Cuéntanos por qué sale (se dañó, se devolvió…).")
         cambio = cantidad if tipo == ENTRADA else -cantidad
 
         with transaccion() as bd:
@@ -78,6 +75,10 @@ class RepositorioMovimientos:
                 "WHERE id_producto = ? AND estatus = 1", (id_producto,)).fetchone()
             if producto is None:
                 raise ValueError("Elige un producto.")
+            if producto["stock_produ"] + cambio > MAX_PIEZAS:
+                raise ValueError(f"Con esta entrada habría {producto['stock_produ'] + cambio} "
+                                 f"piezas de {producto['nombre_produ']}; el máximo es "
+                                 f"{MAX_PIEZAS}. Revisa la cantidad.")
             if producto["stock_produ"] + cambio < 0:
                 raise ValueError(f"Solo hay {producto['stock_produ']} piezas de "
                                  f"{producto['nombre_produ']}; no puedes sacar {cantidad}.")

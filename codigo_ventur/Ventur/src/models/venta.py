@@ -1,4 +1,3 @@
-"""Modelo: la venta en curso (el carrito de la Caja) y el registro de ventas en SQLite."""
 from dataclasses import dataclass
 from typing import Dict, List, Optional
 
@@ -6,15 +5,34 @@ from .base_datos import ahora, transaccion
 from .productos import Producto
 
 EFECTIVO = "efectivo"
+TRANSFERENCIA = "transferencia"
 TARJETA = "tarjeta"
-# Lo que cobra el banco por pago con tarjeta; se le descuenta al proveedor.
+FORMAS_PAGO = {EFECTIVO: "Efectivo", TRANSFERENCIA: "Transferencia", TARJETA: "Tarjeta"}
+COMO_PAGO = {EFECTIVO: "en efectivo", TRANSFERENCIA: "por transferencia", TARJETA: "con tarjeta"}
 PORCENTAJE_TARJETA = 4.0
 
 
-@dataclass
 class LineaVenta:
-    producto: Producto
-    cantidad: int = 1
+    """Un producto dentro del carrito. La cantidad solo cambia por su setter, que no deja
+    vender menos de 1 pieza ni más de las que hay en tienda (ENCAPSULAMIENTO)."""
+
+    def __init__(self, producto: Producto, cantidad: int = 1):
+        self.__producto = producto
+        self.cantidad = cantidad
+
+    @property
+    def producto(self) -> Producto:
+        return self.__producto
+
+    @property
+    def cantidad(self) -> int:
+        return self.__cantidad
+
+    @cantidad.setter
+    def cantidad(self, valor: int) -> None:
+        if valor < 1 or valor > self.__producto.existencia:
+            raise ValueError("La cantidad debe estar entre 1 y las piezas en tienda.")
+        self.__cantidad = valor
 
     @property
     def subtotal(self) -> float:
@@ -22,7 +40,6 @@ class LineaVenta:
 
     @property
     def restantes(self) -> int:
-        """Piezas que quedarían en inventario si se cobrara esta venta."""
         return self.producto.existencia - self.cantidad
 
 
@@ -46,7 +63,6 @@ class Venta:
         return self._lineas.get(id_producto)
 
     def agregar(self, producto: Producto) -> bool:
-        """Suma una unidad. Devuelve False si ya no hay existencias."""
         linea = self._lineas.get(producto.id)
         en_venta = linea.cantidad if linea else 0
         if en_venta >= producto.existencia:
@@ -58,7 +74,6 @@ class Venta:
         return True
 
     def cambiar_cantidad(self, id_producto: int, delta: int) -> bool:
-        """Suma o resta piezas. La cantidad se queda entre 1 y la existencia."""
         linea = self._lineas.get(id_producto)
         if linea is None:
             return False
@@ -77,7 +92,6 @@ class Venta:
 
 @dataclass
 class VentaRegistrada:
-    """Una venta ya cobrada (para el Historial)."""
     id: int
     fecha_hora: str
     empleado: str
@@ -101,7 +115,6 @@ class LineaRegistrada:
 
 class RepositorioVentas:
     def listar(self, desde: Optional[str] = None, limite: int = 500) -> List[VentaRegistrada]:
-        """Ventas desde una fecha ('2026-11-01') o todas; las más recientes primero."""
         donde, valores = "", []
         if desde:
             donde, valores = "WHERE v.fecha_hora >= ?", [desde]
@@ -133,13 +146,9 @@ class RepositorioVentas:
                                 f["monto_proveedor"]) for f in filas]
 
     def registrar(self, venta: Venta, id_empleado: int, forma_pago: str) -> int:
-        """Guarda la venta completa en una sola transacción: ventas, detalle_venta,
-        descuento de existencias y movimientos_inventario.
-        Si algo falla (por ejemplo, otra venta se llevó las últimas piezas) no se guarda
-        nada y se lanza ValueError. Devuelve el id_venta."""
         if venta.vacia:
-            raise ValueError("Agrega al menos un producto para cobrar.")
-        if forma_pago not in (EFECTIVO, TARJETA):
+            raise ValueError("Agrega un producto para poder cobrar.")
+        if forma_pago not in FORMAS_PAGO:
             raise ValueError("Forma de pago no válida.")
         porcentaje = PORCENTAJE_TARJETA if forma_pago == TARJETA else 0.0
         fecha = ahora()
@@ -152,13 +161,12 @@ class RepositorioVentas:
 
             for linea in venta.lineas:
                 p = linea.producto
-                # Solo descuenta si todavía alcanza (evita vender piezas que ya no hay).
                 cursor = bd.execute(
                     """UPDATE productos SET stock_produ = stock_produ - ?
                        WHERE id_producto = ? AND stock_produ >= ? AND estatus = 1""",
                     (linea.cantidad, p.id, linea.cantidad))
                 if cursor.rowcount == 0:
-                    raise ValueError(f"No hay existencias suficientes de {p.nombre}.")
+                    raise ValueError(f"Ya no alcanzan las piezas de {p.nombre}.")
 
                 monto_proveedor = round(linea.subtotal * (1 - porcentaje / 100), 2)
                 bd.execute(
